@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <title>Naylor St Auto Services — KPI & P&L Dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -184,6 +185,18 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
 .wi-card.disabled{opacity:.55;}
 .wi-card .reset{font-size:11px;padding:3px 8px;}
 @media print{ .tabs{display:none !important;} .tabpane{display:block !important;} .wi-card input[type=range]{display:none;} #authGate,#logoutCorner{display:none !important;} }
+
+details.optional{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);}
+details.optional summary{cursor:pointer;font-size:13px;color:var(--ink-dim);font-weight:600;}
+details.optional .dropzones{margin-top:12px;}
+.reqtag{font-size:11px;color:var(--ink-dim);margin:0 0 10px;}
+.oppnote{font-size:12px;color:var(--ink-dim);margin:6px 0 14px;}
+table.opptable{width:100%;border-collapse:collapse;font-size:13px;}
+table.opptable th{color:var(--ink-dim);font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);}
+table.opptable td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);}
+table.opptable th:first-child,table.opptable td:first-child{text-align:left;font-family:var(--sans);}
+table.opptable td.pos{color:var(--teal);font-weight:600;}
+table.opptable td.neg{color:var(--red);}
 </style>
 </head>
 <body>
@@ -205,7 +218,7 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
     <div>
       <div class="eyebrow">Naylor St Auto Services 2022 Ltd</div>
       <h1>KPI &amp; Profit and Loss Dashboard</h1>
-      <p>Upload your Infinity, SAM and CashManager reports each month — everything else recalculates automatically.</p>
+      <p>Upload five reports each month (Product Performance, fuel tracker, SAM x2, CashManager) — everything else recalculates automatically.</p>
     </div>
     <div class="monthctl">
       <span class="note">Reporting month</span>
@@ -224,17 +237,29 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
     <button class="tab active" data-tab="dash">Dashboard</button>
     <button class="tab" data-tab="dept">Gross profit by department</button>
     <button class="tab" data-tab="whatif">What-if &amp; pricing</button>
+    <button class="tab" data-tab="opp">Opportunities</button>
   </div>
 
   <div class="tabpane active" id="pane-dash">
   <div class="section" id="uploadSection">
     <h2>1 — Upload this month's reports</h2>
+    <p class="reqtag">Five reports each month. Everything else works itself out.</p>
     <div class="dropzones">
-      <div class="dz" id="dz-infinity" data-kind="infinity">
+      <div class="dz" id="dz-productperformance" data-kind="productperformance">
         <div class="tag">Infinity · Retail POS</div>
-        <div class="title">Product Sales Report</div>
-        <div class="status" id="status-infinity">Fuel, LPG, Shop, Tobacco, Hire, Supplements, MTA vouchers</div>
-        <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-infinity"></label>
+        <div class="title">Product Performance Report</div>
+        <div class="status" id="status-productperformance">Shop, LPG, Trailer hire and the item-by-item price analysis</div>
+        <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-productperformance"></label>
+      </div>
+      <div class="dz" id="dz-tracker" data-kind="tracker">
+        <div class="tag">Fuel tracker · Excel</div>
+        <div class="title">Margin Workings (fuel tracker)</div>
+        <div class="status" id="status-tracker">Fuel GP and litres per grade</div>
+        <label class="filebtn">Choose Excel file<input type="file" accept=".xlsx,.xls" id="file-tracker"></label>
+        <div class="cm-month-select" id="trackerBasisWrap" style="display:none;">
+          <span class="note">Fuel GP to use →</span>
+          <select id="trackerBasis"><option value="after">Final figure (after the 15% line)</option><option value="before">Before the 15% line</option></select>
+        </div>
       </div>
       <div class="dz" id="dz-sam" data-kind="sam">
         <div class="tag">SAM · Workshop</div>
@@ -242,22 +267,10 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
         <div class="status" id="status-sam">Workshop &amp; tyres cost / charge / margin</div>
         <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-sam"></label>
       </div>
-      <div class="dz" id="dz-infinitydetail" data-kind="infinitydetail">
-        <div class="tag">Infinity · Retail POS</div>
-        <div class="title">Product Sales Detail (by dept)</div>
-        <div class="status" id="status-infinitydetail">Optional — gives exact $ profit per department instead of estimated %</div>
-        <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-infinitydetail"></label>
-      </div>
-      <div class="dz" id="dz-productperformance" data-kind="productperformance">
-        <div class="tag">Infinity · Sent to accountant</div>
-        <div class="title">Product Performance Report</div>
-        <div class="status" id="status-productperformance">Most authoritative source — locks in Shop Sales revenue &amp; Trailer Hire</div>
-        <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-productperformance"></label>
-      </div>
       <div class="dz" id="dz-salessummary" data-kind="salessummary">
         <div class="tag">Sales Summary · Workshop</div>
         <div class="title">Labour charged to customers</div>
-        <div class="status" id="status-salessummary">Optional — or just type the labour-charged figure below</div>
+        <div class="status" id="status-salessummary">Labour charged to customers (or type it below)</div>
         <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-salessummary"></label>
       </div>
       <div class="dz" id="dz-cashmanager" data-kind="cashmanager">
@@ -271,6 +284,23 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
         </div>
       </div>
     </div>
+    <details class="optional">
+      <summary>Optional extras (rarely needed)</summary>
+      <div class="dropzones">
+      <div class="dz" id="dz-infinity" data-kind="infinity">
+        <div class="tag">Infinity · Retail POS</div>
+        <div class="title">Product Sales Report</div>
+        <div class="status" id="status-infinity">Only needed for fuel promo discounts</div>
+        <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-infinity"></label>
+      </div>
+      <div class="dz" id="dz-infinitydetail" data-kind="infinitydetail">
+        <div class="tag">Infinity · Retail POS</div>
+        <div class="title">Product Sales Detail (by dept)</div>
+        <div class="status" id="status-infinitydetail">Not needed any more — the Product Performance Report covers it</div>
+        <label class="filebtn">Choose PDF<input type="file" accept="application/pdf" id="file-infinitydetail"></label>
+      </div>
+      </div>
+    </details>
   </div>
 
   <div class="section">
@@ -338,6 +368,13 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
         <span class="note">Example item prices used on the Shop card (shelf price, GST included):</span>
         <span class="note">$2 · $5 · $10</span>
       </div>
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-opp">
+    <div class="section">
+      <h2>Opportunities — <span id="oppMonthLabel"></span></h2>
+      <div id="oppBody"></div>
     </div>
   </div>
 
@@ -444,6 +481,7 @@ const FIELD_DEFS = [
    {key:"trailerHireGPMPct", label:"Trailer hire margin (%, reference)", src:"auto"},
    {key:"trailerHireProfit", label:"→ Trailer hire profit ($, whole dept)", src:"estimate"},
    {key:"rebates", label:"Rebates received ($, from CashManager)", src:"auto"},
+   {key:"priceSupport", label:"Fuel discounts repaid by Challenge / price support ($ — starts equal to the fuel card discounts below; confirm with your accountant)", src:"estimate"},
  ]},
  {group:"Reference only — not included in totals", fields:[
    {key:"fuelProfitReported", label:"Fuel profit per Infinity Detail ($, cross-check vs your tracker)", src:"auto"},
@@ -728,6 +766,147 @@ function parseInfinityDetail(lines, fields){
   return {fields, deptsFound, lpgLinesFound};
 }
 
+
+/* ---------------------------------------------------------------
+   PARSER: PRODUCT PERFORMANCE — ITEM LEVEL
+   One row per product: code, description, cost, qty, qty%, sales, sales%, GP$, GP%, margin%, transactions
+--------------------------------------------------------------- */
+function parseProductItems(lines){
+  const NUM = '-?[\\d,]+\\.\\d+';
+  const rx = new RegExp('^(\\S+)\\s+(.*?)\\s+('+NUM+')\\s+('+NUM+')\\s+('+NUM+')\\s+('+NUM+')\\s+('+NUM+')\\s+('+NUM+')\\s+('+NUM+')\\s+('+NUM+')\\s+(-?[\\d,]+(?:\\.\\d+)?)$');
+  const items = [];
+  let sub = null;
+  lines.forEach(line=>{
+    const t = line.trim();
+    if(/^SubDepartment:/i.test(t)){
+      sub = t.replace(/^SubDepartment:\s*/i,'').replace(/(\s+-?[\d,]+(?:\.\d+)?)+\s*$/,'').trim();
+      return;
+    }
+    if(!sub || /^Report Totals/i.test(t)) return;
+    const m = rx.exec(t);
+    if(!m) return;
+    items.push({sub, code:m[1], desc:m[2].trim(), cost:num(m[3]), qty:num(m[4]), sales:num(m[6]), gp:num(m[8]), gpm:num(m[9])});
+  });
+  return items;
+}
+
+const OPP_SKIP_SUBS = ['91 FUEL','DIESEL','95 PREMIUM','LPG GAS FILL','TRAILER HIRE','CASH ROUNDING','TYRE LABOUR','EPAY','MTA VOUCHERS'];
+function isWorkshopPayment(it){ return /WORKSHOP\s+PAYMEN/i.test(it.code+' '+it.desc); }
+
+function computeOpportunities(items){
+  const r2 = v => Math.round(v*100)/100;
+  const up = x => (x||'').toUpperCase();
+  const shop = items.filter(it => !OPP_SKIP_SUBS.includes(up(it.sub)) && !isWorkshopPayment(it)
+    && !/TRAILER\s+H/i.test(it.desc) && !/GIFT CARD/i.test(it.desc));
+  const catMap = {};
+  shop.forEach(it=>{ const c = catMap[it.sub] = catMap[it.sub] || {sales:0, gp:0}; c.sales += it.sales; c.gp += it.gp; });
+  const shopSales = shop.reduce((a,it)=>a+it.sales,0), shopGP = shop.reduce((a,it)=>a+it.gp,0);
+  const cats = Object.entries(catMap).filter(([k,v])=>v.sales>150).sort((a,b)=>b[1].sales-a[1].sales).slice(0,16)
+    .map(([k,v])=>[k, r2(v.sales), r2(v.gp)]);
+
+  const regulated = ['CIGARETTE','TOBACCO','NO SUB DEPARTMENT','NEWSPAPER'];
+  const wins = [];
+  shop.forEach(it=>{
+    const u = up(it.sub);
+    if(regulated.includes(u) || it.qty < 8 || it.cost <= 0) return;
+    const cat = catMap[it.sub]; if(!cat || cat.sales <= 0) return;
+    const target = Math.min(0.5, cat.gp/cat.sales);
+    const m = it.gpm/100;
+    if(m >= target - 0.03) return;
+    const unit = it.sales/it.qty, cost = it.cost/it.qty;
+    const need = (cost/(1-target) - unit) * 1.15;
+    let step = Math.round(need*10)/10;
+    if(step < 0.10) return;
+    step = Math.min(0.40, step);
+    wins.push([it.desc.slice(0,40), it.sub, it.qty, r2(unit*1.15), r2(it.gpm), step, r2(it.qty*step/1.15)]);
+  });
+  wins.sort((a,b)=>b[6]-a[6]);
+  const winsTotal = r2(wins.reduce((a,w)=>a+w[6],0));
+
+  const find = rx => items.filter(it => up(it.sub)==='LPG GAS FILL' && rx.test(it.desc))[0];
+  const bottle = find(/BOTTLE FILL KG/i), vehicle = find(/LPG VEHICLE/i);
+  const cig = items.filter(it => ['CIGARETTE','TOBACCO'].includes(up(it.sub)));
+  const flags = items.filter(it => !['91 FUEL','DIESEL','95 PREMIUM','EPAY','TRAILER HIRE','CASH ROUNDING','TYRE LABOUR','LPG GAS FILL'].includes(up(it.sub))
+      && !isWorkshopPayment(it) && (it.gp < -1 || (it.cost === 0 && it.sales > 50)))
+    .sort((a,b)=>a.gp-b.gp).slice(0,12).map(it=>[it.desc.slice(0,40), it.sub, it.qty, r2(it.sales), r2(it.cost), r2(it.gp)]);
+  return {
+    shopSales: r2(shopSales), shopGP: r2(shopGP),
+    cats, wins: wins.slice(0,20), winsTotal, winsCount: wins.length,
+    lpgKg: bottle ? bottle.qty : 0, lpgKgShelf: bottle && bottle.qty ? r2(bottle.sales/bottle.qty*1.15) : 0, lpgKgGpm: bottle ? bottle.gpm : 0,
+    lpgVehL: vehicle ? vehicle.qty : 0, lpgVehShelf: vehicle && vehicle.qty ? r2(vehicle.sales/vehicle.qty*1.15) : 0, lpgVehGpm: vehicle ? vehicle.gpm : 0,
+    cigPacks: cig.reduce((a,it)=>a+it.qty,0), cigSales: r2(cig.reduce((a,it)=>a+it.sales,0)), cigGP: r2(cig.reduce((a,it)=>a+it.gp,0)),
+    flags
+  };
+}
+
+function applyProductItems(f, items, res){
+  if(!items.length) return {workshopPayments:0};
+  const up = x => (x||'').toUpperCase();
+  const wp = items.filter(isWorkshopPayment).reduce((a,it)=>a+it.sales,0);
+  if(res && res.deptsSeen){
+    f.shopSalesRevenue = Math.round((num(f.shopSalesRevenue) - wp)*100)/100;
+    f._sources.shopSalesRevenue = 'auto';
+  }
+  f._meta.workshopPaymentsExcluded = Math.round(wp*100)/100;
+  // fuel litres + revenue (tracker wins for litres if it has been loaded)
+  const qtyOf = name => items.filter(it=>up(it.sub)===name).reduce((a,it)=>a+it.qty,0);
+  const salesOf = name => items.filter(it=>up(it.sub)===name).reduce((a,it)=>a+it.sales,0);
+  if(!f._meta.trackerLoaded){
+    f.litresUnleaded = Math.round(qtyOf('91 FUEL')*100)/100;
+    f.litresPremium = Math.round(qtyOf('95 PREMIUM')*100)/100;
+    f.litresDiesel = Math.round(qtyOf('DIESEL')*100)/100;
+    ['litresUnleaded','litresPremium','litresDiesel'].forEach(k=>f._sources[k]='auto');
+  }
+  if(!f._meta.infinityPeriod){
+    f.fuelRevenueEx = Math.round((salesOf('91 FUEL')+salesOf('95 PREMIUM')+salesOf('DIESEL'))*100)/100;
+    f._sources.fuelRevenueEx = 'auto';
+  }
+  // LPG profit: everything in LPG GAS FILL except the promo lines
+  const lpg = items.filter(it=>up(it.sub)==='LPG GAS FILL' && !/PROMO/i.test(it.desc));
+  if(lpg.length){
+    f.lpgProfit = Math.round(lpg.reduce((a,it)=>a+it.gp,0)*100)/100;
+    f._sources.lpgProfit = 'auto';
+  }
+  f._opp = computeOpportunities(items);
+  recomputeBDF(f);
+  return {workshopPayments: wp};
+}
+
+/* ---------------------------------------------------------------
+   PARSER: FUEL TRACKER (Excel, sheet "Margin Workings")
+--------------------------------------------------------------- */
+async function parseTracker(file, f){
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type:'array'});
+  const name = wb.SheetNames.find(n=>/margin\s*workings/i.test(n));
+  if(!name) throw new Error('Could not find the "Margin Workings" sheet in this file');
+  const ws = wb.Sheets[name];
+  const val = addr => { const c = ws[addr]; return c && typeof c.v === 'number' ? c.v : null; };
+  const findRow = (col, rx, from, to) => {
+    for(let r=from; r<=to; r++){ const c = ws[col+r]; if(c && typeof c.v === 'string' && rx.test(c.v)) return r; }
+    return null;
+  };
+  const rVol = findRow('B', /Monthly Volume/i, 1, 400) || 133;
+  const rAvg = findRow('D', /Average Margin of full month/i, 1, 400) || 141;
+  const l91 = val('E'+rVol), l95 = val('E'+(rVol+1)), ld = val('E'+(rVol+2));
+  const before = val('L'+(rAvg+2)), after = val('L'+(rAvg+4));
+  if(l91 === null || before === null || after === null) throw new Error('The tracker layout looks different from the November file');
+  f.litresUnleaded = Math.round(l91*100)/100; f.litresPremium = Math.round((l95||0)*100)/100; f.litresDiesel = Math.round((ld||0)*100)/100;
+  ['litresUnleaded','litresPremium','litresDiesel'].forEach(k=>f._sources[k]='auto');
+  f._meta.trackerLoaded = true;
+  f._meta.trackerOptions = {before: Math.round(before*100)/100, after: Math.round(after*100)/100};
+  if(!f._meta.trackerBasis) f._meta.trackerBasis = 'after';
+  applyTrackerBasis(f);
+  recomputeBDF(f);
+  return f._meta.trackerOptions;
+}
+
+function applyTrackerBasis(f){
+  const o = f._meta.trackerOptions; if(!o) return;
+  f.fuelGP = o[f._meta.trackerBasis === 'before' ? 'before' : 'after'];
+  f._sources.fuelGP = 'auto';
+}
+
 /* ---------------------------------------------------------------
    PARSER: SAM (Stock Sale & Margins Report)
 --------------------------------------------------------------- */
@@ -1002,9 +1181,14 @@ async function handleFile(kind, file){
   const dzEl = document.getElementById('dz-'+kind);
   statusEl.textContent = 'Reading…';
   try{
-    const lines = await extractPdfLines(file);
+    const lines = kind === 'tracker' ? null : await extractPdfLines(file);
     const fields = currentFields();
-    if(kind === 'infinity'){
+    if(kind === 'tracker'){
+      const o = await parseTracker(file, fields);
+      document.getElementById('trackerBasisWrap').style.display = 'flex';
+      document.getElementById('trackerBasis').value = fields._meta.trackerBasis;
+      statusEl.textContent = 'Parsed ✓ Fuel GP: final $' + Math.round(o.after).toLocaleString('en-NZ') + ' · before 15% line $' + Math.round(o.before).toLocaleString('en-NZ');
+    } else if(kind === 'infinity'){
       parseInfinity(lines, fields);
       recomputeBDF(fields);
       recomputeShopSales(fields);
@@ -1017,9 +1201,11 @@ async function handleFile(kind, file){
         : 'Could not find department totals — check this is the Detail report';
     } else if(kind === 'productperformance'){
       const res = parseProductPerformance(lines, fields);
+      const items = parseProductItems(lines);
+      const ap = applyProductItems(fields, items, res);
       recomputeShopSales(fields);
       statusEl.textContent = res.deptsSeen
-        ? `Parsed ✓ ${res.deptsSeen} subdepartments — Shop Sales revenue locked to $${res.shopRevenue.toLocaleString('en-NZ')}${res.trailerHireFound ? ', Trailer Hire updated' : ''}`
+        ? `Parsed ✓ ${items.length} products. Shop sales $${Math.round(fields.shopSalesRevenue).toLocaleString('en-NZ')} (workshop payments of $${Math.round(ap.workshopPayments).toLocaleString('en-NZ')} left out)${res.trailerHireFound ? ', Trailer Hire updated' : ''}`
         : 'Could not find subdepartment lines — check this is the Product Performance Report';
     } else if(kind === 'sam'){
       parseSam(lines, fields);
@@ -1058,7 +1244,7 @@ async function handleFile(kind, file){
   }
 }
 
-['infinity','infinitydetail','productperformance','sam','salessummary','cashmanager'].forEach(kind=>{
+['infinity','infinitydetail','productperformance','tracker','sam','salessummary','cashmanager'].forEach(kind=>{
   const input = document.getElementById('file-'+kind);
   input.addEventListener('change', e=>{
     if(e.target.files[0]) handleFile(kind, e.target.files[0]);
@@ -1088,7 +1274,8 @@ function computeKPIs(f){
     + num(f.trailerHireProfit)
     + num(f.rebates)
     + num(f.workshopProfit)
-    + num(f.tyresGP);
+    + num(f.tyresGP)
+    + num(f.priceSupport);
 
   // Note: workshop/mechanic wages are netted inside workshopProfit (wages GP) above,
   // so they are deliberately excluded here to avoid double-counting.
@@ -1200,6 +1387,11 @@ function renderFieldGroups(){
         if(srEl) srEl.value = num(f.shopSalesRevenue);
         const spEl = document.querySelector('#fieldGroups input[data-key="shopSalesProfit"]');
         if(spEl && f._sources.shopSalesProfit !== 'manual') spEl.value = num(f.shopSalesProfit);
+      }
+      if(key === 'fuelcardDiscounts'){
+        recomputeFuelSupport(f);
+        const psEl = document.querySelector('#fieldGroups input[data-key="priceSupport"]');
+        if(psEl && f._sources.priceSupport !== 'manual') psEl.value = num(f.priceSupport);
       }
       renderSummary();
       renderHistory();
@@ -1338,25 +1530,37 @@ function renderCharts(rows){
 
 function renderUploadStatuses(){
   const f = currentFields();
-  ['infinity','infinitydetail','productperformance','sam','salessummary','cashmanager'].forEach(kind=>{
+  ['infinity','infinitydetail','productperformance','tracker','sam','salessummary','cashmanager'].forEach(kind=>{
     document.getElementById('dz-'+kind).classList.remove('done');
   });
-  document.getElementById('status-infinity').textContent = f._meta.infinityPeriod ? 'Parsed ✓ '+f._meta.infinityPeriod : 'Fuel, LPG, Shop, Tobacco, Hire, Supplements, MTA vouchers';
-  document.getElementById('status-infinitydetail').textContent = f._meta.infinityDetailPeriod ? 'Parsed ✓ '+f._meta.infinityDetailPeriod : 'Optional — gives exact $ profit per department instead of estimated %';
-  document.getElementById('status-productperformance').textContent = f._meta.productPerformancePeriod ? 'Parsed ✓ '+f._meta.productPerformancePeriod : 'Most authoritative source — locks in Shop Sales revenue & Trailer Hire';
+  document.getElementById('status-infinity').textContent = f._meta.infinityPeriod ? 'Parsed ✓ '+f._meta.infinityPeriod : 'Only needed for fuel promo discounts';
+  document.getElementById('status-infinitydetail').textContent = f._meta.infinityDetailPeriod ? 'Parsed ✓ '+f._meta.infinityDetailPeriod : 'Not needed any more — the Product Performance Report covers it';
+  document.getElementById('status-productperformance').textContent = f._meta.productPerformancePeriod ? 'Parsed ✓ '+f._meta.productPerformancePeriod : 'Shop, LPG, Trailer hire and the item-by-item price analysis';
+  document.getElementById('status-tracker').textContent = f._meta.trackerOptions ? 'Parsed ✓ Fuel GP $'+Math.round(num(f.fuelGP)).toLocaleString('en-NZ') : 'Fuel GP and litres per grade';
+  const tw = document.getElementById('trackerBasisWrap'); tw.style.display = f._meta.trackerOptions ? 'flex' : 'none';
+  if(f._meta.trackerOptions) document.getElementById('trackerBasis').value = f._meta.trackerBasis || 'after';
   document.getElementById('status-sam').textContent = f._meta.samPeriod ? 'Parsed ✓ '+f._meta.samPeriod : 'Workshop & tyres cost / charge / margin';
-  document.getElementById('status-salessummary').textContent = 'Optional — or just type the labour-charged figure below';
+  document.getElementById('status-salessummary').textContent = 'Labour charged to customers (or type it below)';
   document.getElementById('status-cashmanager').textContent = 'Wages, overheads, commissions, interest, rent';
   document.getElementById('cmMonthSelectWrap').style.display = 'none';
   cmParsedTokens = null;
 }
 
+function recomputeFuelSupport(f){
+  if(!f || f._model !== 2) return;
+  if(f._sources.priceSupport === 'manual') return;
+  f.priceSupport = Math.round(num(f.fuelcardDiscounts)*100)/100;
+  f._sources.priceSupport = 'estimate';
+}
+
 function renderAll(){
+  recomputeFuelSupport(currentFields());
   renderSummary();
   renderFieldGroups();
   renderHistory();
   renderDepartments();
   renderWhatIf();
+  renderOpportunities();
 }
 
 /* ---------------------------------------------------------------
@@ -1578,7 +1782,7 @@ function renderDepartments(){
 
   const rows = deptBreakdown(f);
   const k = computeKPIs(f);
-  const rebates = num(f.rebates);
+  const rebates = num(f.rebates) + num(f.priceSupport);
   const totalGP = k.totalGP;
   let html = '<thead><tr><th>Department</th><th>Sales (ex GST)</th><th>Gross profit</th><th>GP %</th><th>Share of GP</th></tr></thead><tbody>';
   rows.forEach(d=>{
@@ -1586,7 +1790,7 @@ function renderDepartments(){
     const share = totalGP ? d.gp/totalGP*100 : 0;
     html += `<tr><td>${d.name}</td><td>${fmt(d.rev)}</td><td>${fmt(d.gp)}</td><td>${d.rev?pct1(gpp):'—'}</td><td>${pct1(share)}<span class="gpbar" style="width:${Math.max(0,Math.min(100,share))*0.9}px;background:${DEPT_COLORS[d.key]}"></span></td></tr>`;
   });
-  if(rebates) html += `<tr><td>Rebates &amp; other</td><td>—</td><td>${fmt(rebates)}</td><td>—</td><td>${pct1(totalGP?rebates/totalGP*100:0)}</td></tr>`;
+  if(rebates) html += `<tr><td>Rebates, price support &amp; other</td><td>—</td><td>${fmt(rebates)}</td><td>—</td><td>${pct1(totalGP?rebates/totalGP*100:0)}</td></tr>`;
   const totRev = rows.reduce((a,d)=>a+d.rev,0);
   html += `<tr class="total"><td>Total gross profit</td><td>${fmt(totRev)}</td><td>${fmt(totalGP)}</td><td>${totRev?pct1(totalGP/totRev*100):'—'}</td><td></td></tr></tbody>`;
   document.getElementById('deptTable').innerHTML = html;
@@ -1749,6 +1953,61 @@ document.getElementById('wiResetAll').addEventListener('click', ()=>{
   const f = currentFields(); if(!f) return;
   f._whatif = {}; updateWhatIf();
 });
+
+
+document.getElementById('trackerBasis').addEventListener('change', e=>{
+  const f = currentFields(); if(!f) return;
+  f._meta.trackerBasis = e.target.value;
+  applyTrackerBasis(f);
+  renderAll();
+});
+
+/* ---------------------------------------------------------------
+   OPPORTUNITIES
+--------------------------------------------------------------- */
+function renderOpportunities(){
+  const f = currentFields(); if(!f) return;
+  document.getElementById('oppMonthLabel').textContent = monthLabel(state.currentMonth);
+  const body = document.getElementById('oppBody');
+  const o = f._opp;
+  if(!o){
+    body.innerHTML = '<p class="note">Upload this month\'s Product Performance Report on the Dashboard tab and the opportunities appear here.</p>';
+    return;
+  }
+  const litres = num(f.litresUnleaded)+num(f.litresPremium)+num(f.litresDiesel);
+  const money = v => (v>=0?'+':'-')+fmt(Math.abs(v));
+  const lever = (lbl, val, sub) => `<div class="card"><div class="lbl">${lbl}</div><div class="val pos">${val}</div><div class="note" style="margin-top:6px;">${sub}</div></div>`;
+  let h = '<p class="note" style="margin-top:-6px;margin-bottom:14px;">Where an extra bit of price would add the most gross profit each month. Figures assume you sell the same amount after the change, so test the bigger rises one item at a time.</p>';
+  h += '<div class="grid-cards">';
+  if(litres) h += lever('Fuel: each +1 cent per litre', money(litres*0.01), Math.round(litres).toLocaleString('en-NZ')+' litres this month');
+  if(o.lpgKg) h += lever('LPG bottle fill: each +10c per kg', money(o.lpgKg*0.10/1.15), Math.round(o.lpgKg).toLocaleString('en-NZ')+' kg at $'+o.lpgKgShelf.toFixed(2)+'/kg, '+o.lpgKgGpm.toFixed(0)+'% margin');
+  if(o.lpgVehL) h += lever('LPG for vehicles: each +5c per litre', money(o.lpgVehL*0.05/1.15), Math.round(o.lpgVehL).toLocaleString('en-NZ')+' litres at $'+o.lpgVehShelf.toFixed(2)+'/L, '+o.lpgVehGpm.toFixed(0)+'% margin');
+  if(o.cigPacks) h += lever('Cigarettes & tobacco: each +50c per pack', money(o.cigPacks*0.5/1.15), Math.round(o.cigPacks)+' packs, '+(o.cigSales?(o.cigGP/o.cigSales*100).toFixed(1):'0')+'% margin');
+  h += lever('Shop quick wins ('+o.winsCount+' items)', money(o.winsTotal), 'about '+fmt(o.winsTotal*12)+' a year');
+  h += '</div>';
+
+  const actual = o.shopSales ? o.shopGP/o.shopSales*100 : 0;
+  h += `<h3 style="margin:18px 0 6px;">Margin by shop category</h3><p class="oppnote">Real margin from this month's items: <b>${actual.toFixed(1)}%</b> on ${fmt(o.shopSales)} of sales (excluding workshop payments, Epay, vouchers and trailers). Your shop margin setting is ${num(f.shopMarginPct)}%.</p>`;
+  h += '<div style="overflow-x:auto;"><table class="opptable"><thead><tr><th>Category</th><th>Sales</th><th>Gross profit</th><th>Margin</th></tr></thead><tbody>';
+  o.cats.forEach(c=>{ h += `<tr><td>${c[0]}</td><td>${fmt(c[1])}</td><td>${fmt(c[2])}</td><td>${c[1]?(c[2]/c[1]*100).toFixed(1)+'%':'—'}</td></tr>`; });
+  h += '</tbody></table></div>';
+
+  h += '<h3 style="margin:22px 0 6px;">Price quick wins</h3><p class="oppnote">Items selling at least 8 a month whose margin sits well below their own category average. The suggested rise (capped at $0.40, rounded to 10c) would bring them up towards the average. Cigarettes and tobacco are left out. Prices are shelf prices including GST.</p>';
+  if(o.wins.length){
+    h += '<div style="overflow-x:auto;"><table class="opptable"><thead><tr><th>Item</th><th>Category</th><th>Sold</th><th>Price now</th><th>Margin now</th><th>Raise by</th><th>New price</th><th>Extra / month</th></tr></thead><tbody>';
+    o.wins.forEach(w=>{ h += `<tr><td>${w[0]}</td><td>${w[1]}</td><td>${Math.round(w[2])}</td><td>$${w[3].toFixed(2)}</td><td>${w[4].toFixed(0)}%</td><td>+$${w[5].toFixed(2)}</td><td>$${(w[3]+w[5]).toFixed(2)}</td><td class="pos">+$${w[6].toFixed(0)}</td></tr>`; });
+    h += '</tbody></table></div>';
+    if(o.winsCount > o.wins.length) h += `<p class="oppnote">Showing the top ${o.wins.length} of ${o.winsCount} items. All ${o.winsCount} together: ${money(o.winsTotal)} a month.</p>`;
+  }else h += '<p class="note">No clear gaps found this month.</p>';
+
+  if(o.flags.length){
+    h += '<h3 style="margin:22px 0 6px;">Check these entries</h3><p class="oppnote">Sold below cost, or with no cost entered. Usually a data-entry slip (for example a box entered as one packet). Fixing the cost in Infinity keeps your margins honest.</p>';
+    h += '<div style="overflow-x:auto;"><table class="opptable"><thead><tr><th>Item</th><th>Category</th><th>Sold</th><th>Sales</th><th>Cost</th><th>Gross profit</th></tr></thead><tbody>';
+    o.flags.forEach(x=>{ h += `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${Math.round(x[2])}</td><td>$${x[3].toFixed(2)}</td><td>$${x[4].toFixed(2)}</td><td class="${x[5]<0?'neg':''}">${x[5]<0?'-':''}$${Math.abs(x[5]).toFixed(2)}</td></tr>`; });
+    h += '</tbody></table></div>';
+  }
+  body.innerHTML = h;
+}
 
 /* ---------------------------------------------------------------
    TABS
