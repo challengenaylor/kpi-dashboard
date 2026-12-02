@@ -335,7 +335,7 @@ table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
       <div class="wi-grid" id="wiGrid"></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <button id="wiResetAll">Reset all sliders</button>
-        <span class="note">Typical shop item prices used for the "cents per item" examples:</span>
+        <span class="note">Example item prices used on the Shop card (shelf price excl. GST):</span>
         <span class="note">$2 · $5 · $10</span>
       </div>
     </div>
@@ -1696,8 +1696,8 @@ function wiCompute(f, d, row){
     out.lines.push(['Average price rise needed', (pct>=0?'+':'')+(pct*100).toFixed(1)+'%']);
     if(d.key === 'shop'){
       [2,5,10].forEach(p=>{
-        const c = pct*p*100;
-        out.lines.push([`On a $${p} item`, (c>=0?'+':'-')+Math.abs(c).toFixed(0)+' cents']);
+        const dlr = pct*p;
+        out.lines.push([`A $${p} item should cost`, '$'+(p*(1+pct)).toFixed(2)+' ('+(dlr>=0?'+':'-')+'$'+Math.abs(dlr).toFixed(2)+')']);
       });
     }
   }
