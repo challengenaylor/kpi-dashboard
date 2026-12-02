@@ -4,6 +4,23 @@
 <meta charset="UTF-8">
 <title>Naylor St Auto Services — KPI & P&L Dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAPwS1GFwqj6KR4dQgxifykh9HS5km6OX4",
+    authDomain: "alpha-7fce5.firebaseapp.com",
+    projectId: "alpha-7fce5",
+    storageBucket: "alpha-7fce5.firebasestorage.app",
+    messagingSenderId: "10647816245",
+    appId: "1:10647816245:web:fbfb982260cf2eef97097c"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const dbFS = firebase.firestore();
+  const REQUIRED_TOOL_KEY = "kpi";
+</script>
 <script>
 /* Chart.js bundled inline so this dashboard works fully offline / behind ad-blockers */
 /*!
@@ -130,54 +147,44 @@ canvas{max-height:280px;}
   a[href]:after{content:"";}
   @page{size:A4 landscape;margin:14mm;}
 }
-@media (max-width:820px){
-  .wrap{padding:14px 12px !important;}
-  .headerbar{flex-direction:column; align-items:flex-start; gap:10px;}
-  table{display:block; overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch;}
-  .grid, .cards{grid-template-columns:1fr !important;}
-}
-#authGate{
-  position:fixed; inset:0; background:#F7F4EC; z-index:5000;
-  display:flex; align-items:center; justify-content:center;
-}
-#authGate .box{
-  width:100%; max-width:360px; background:#fff; border:1px solid #E3DCC8;
-  border-radius:10px; padding:30px 26px; text-align:center; font-family:sans-serif;
-}
-#authGate h2{margin:0 0 6px; font-size:1.2rem; color:#1B1B1B;}
-#authGate p{margin:0 0 20px; font-size:.85rem; color:#6B6455;}
-#authGate input{
-  width:100%; padding:10px 12px; margin-bottom:10px; border:1px solid #E3DCC8;
-  border-radius:6px; font-size:.9rem; box-sizing:border-box;
-}
-#authGate button{
-  width:100%; padding:11px; background:#1B1B1B; color:#fff; border:none;
-  border-radius:6px; font-weight:700; cursor:pointer; margin-top:4px;
-}
-#authGate .msg{font-size:.8rem; margin-top:12px; color:#B3402F;}
-#logoutCorner{
-  position:fixed; bottom:14px; left:14px; z-index:900; font-size:11px;
-  background:#fff; border:1px solid #E3DCC8; padding:5px 10px; border-radius:20px;
-  color:#6B6455; cursor:pointer;
-}
+
+#authGate{position:fixed;inset:0;background:#F7F4EC;z-index:5000;display:flex;align-items:center;justify-content:center;}
+#authGate .box{width:100%;max-width:360px;background:#fff;border:1px solid #E3DCC8;border-radius:10px;padding:30px 26px;text-align:center;font-family:sans-serif;}
+#authGate h2{margin:0 0 6px;font-size:1.2rem;color:#1B1B1B;}
+#authGate p{margin:0 0 20px;font-size:.85rem;color:#6B6455;}
+#authGate input{width:100%;padding:10px 12px;margin-bottom:10px;border:1px solid #E3DCC8;border-radius:6px;font-size:.9rem;box-sizing:border-box;}
+#authGate button{width:100%;padding:11px;background:#1B1B1B;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;margin-top:4px;}
+#authGate .msg{font-size:.8rem;margin-top:12px;color:#B3402F;}
+#logoutCorner{position:fixed;bottom:14px;left:14px;z-index:900;font-size:11px;background:#fff;border:1px solid #E3DCC8;padding:5px 10px;border-radius:20px;color:#6B6455;cursor:pointer;}
+.tabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.tabs button.tab{border:none;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:10px 16px;font-size:14px;color:var(--ink-dim);}
+.tabs button.tab:hover{color:var(--amber);}
+.tabs button.tab.active{color:var(--ink);border-bottom-color:var(--amber);}
+.tabpane{display:none;}
+.tabpane.active{display:block;}
+table.depttable{width:100%;border-collapse:collapse;font-size:13px;}
+table.depttable th{color:var(--ink-dim);font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);}
+table.depttable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);}
+table.depttable th:first-child,table.depttable td:first-child{text-align:left;font-family:var(--sans);font-weight:600;}
+table.depttable tr.total td{border-top:2px solid var(--ink);font-weight:700;}
+.gpbar{display:inline-block;height:8px;border-radius:4px;background:var(--amber);vertical-align:middle;margin-left:8px;}
+.legacy-note{background:#fdf3e1;border:1px solid #e6c98f;color:#6b4a07;padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;}
+.wi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:20px;}
+.wi-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;}
+.wi-card h3{font-size:15px;margin-bottom:2px;}
+.wi-card .base{font-size:12px;color:var(--ink-dim);font-family:var(--mono);margin-bottom:10px;}
+.wi-card input[type=range]{width:100%;accent-color:var(--amber);}
+.wi-card .target{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:13px;margin:4px 0 10px;}
+.wi-card .target b{font-size:18px;}
+.wi-card .res{font-size:13px;line-height:1.7;border-top:1px solid var(--line);padding-top:8px;}
+.wi-card .res .k{color:var(--ink-dim);}
+.wi-card .res .v{font-family:var(--mono);font-weight:600;}
+.wi-card .res .pos{color:var(--teal);}
+.wi-card .res .neg{color:var(--red);}
+.wi-card.disabled{opacity:.55;}
+.wi-card .reset{font-size:11px;padding:3px 8px;}
+@media print{ .tabs{display:none !important;} .tabpane{display:block !important;} .wi-card input[type=range]{display:none;} #authGate,#logoutCorner{display:none !important;} }
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyAPwS1GFwqj6KR4dQgxifykh9HS5km6OX4",
-    authDomain: "alpha-7fce5.firebaseapp.com",
-    projectId: "alpha-7fce5",
-    storageBucket: "alpha-7fce5.firebasestorage.app",
-    messagingSenderId: "10647816245",
-    appId: "1:10647816245:web:fbfb982260cf2eef97097c"
-  };
-  firebase.initializeApp(firebaseConfig);
-  const auth = firebase.auth();
-  const dbFS = firebase.firestore();
-  const REQUIRED_TOOL_KEY = "kpi";
-</script>
 </head>
 <body>
 <div id="authGate">
@@ -213,6 +220,13 @@ canvas{max-height:280px;}
     <strong>Saving is unavailable right now.</strong> This dashboard needs to be open in its live Claude.ai tab to save your data — it looks like you're viewing a downloaded or standalone copy. Open it from Claude.ai directly and your saves will work normally.
   </div>
 
+  <div class="tabs" id="tabBar">
+    <button class="tab active" data-tab="dash">Dashboard</button>
+    <button class="tab" data-tab="dept">Gross profit by department</button>
+    <button class="tab" data-tab="whatif">What-if &amp; pricing</button>
+  </div>
+
+  <div class="tabpane active" id="pane-dash">
   <div class="section" id="uploadSection">
     <h2>1 — Upload this month's reports</h2>
     <div class="dropzones">
@@ -297,6 +311,36 @@ canvas{max-height:280px;}
     <div style="overflow-x:auto;" id="comparisonTableWrap"></div>
   </div>
 
+  </div><!-- /#pane-dash -->
+
+  <div class="tabpane" id="pane-dept">
+    <div id="legacyNote"></div>
+    <div class="section">
+      <h2>Gross profit by department — <span id="deptMonthLabel"></span></h2>
+      <p class="note" style="margin-top:-6px;margin-bottom:14px;">Gross profit = sales minus cost, in the same department layout as your accountant's trading accounts (Forecourt split into Fuel and LPG, Shop, Trailer Hire, Tyres, and Workshop as one figure). The total here equals the Gross Profit on the Dashboard tab.</p>
+      <div style="overflow-x:auto;"><table class="depttable" id="deptTable"></table></div>
+    </div>
+    <div class="section">
+      <h2>Trend across saved months — gross profit $ per department</h2>
+      <div><canvas id="chartDept"></canvas></div>
+      <div style="overflow-x:auto;margin-top:16px;" id="deptTrendTableWrap"></div>
+    </div>
+  </div>
+
+  <div class="tabpane" id="pane-whatif">
+    <div class="section">
+      <h2>What-if &amp; pricing — <span id="wiMonthLabel"></span></h2>
+      <p class="note" style="margin-top:-6px;margin-bottom:14px;">Move a slider to the margin (or cents per litre) you would like to reach. Nothing here changes your real figures. Each card shows the extra gross profit you would gain and how much prices must rise to get there, assuming the same sales volume and the same costs.</p>
+      <div class="grid-cards" id="wiSummary"></div>
+      <div class="wi-grid" id="wiGrid"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button id="wiResetAll">Reset all sliders</button>
+        <span class="note">Typical shop item prices used for the "cents per item" examples:</span>
+        <span class="note">$2 · $5 · $10</span>
+      </div>
+    </div>
+  </div>
+
   <div class="footer-actions savebar">
     <button id="exportPdfBtn">Export as PDF</button>
     <button id="exportBtn">Export all data (backup)</button>
@@ -306,14 +350,14 @@ canvas{max-height:280px;}
 
 </div>
 <div class="toast" id="toast"></div>
+</div><!-- /#appWrap -->
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 /* ---------------------------------------------------------------
-   STORAGE: replaced with a Firebase-backed version so data syncs
-   across every device, using the exact same get/set/delete/list
-   interface the rest of this file already expects.
+   STORAGE: Firebase (Firestore) so every month syncs across every
+   device and browser. Same get/set/delete/list interface as before.
 --------------------------------------------------------------- */
 let usingLocalStorageFallback = false;
 window.storage = {
@@ -384,7 +428,7 @@ const FIELD_DEFS = [
    {key:"groceryProfit", label:"Grocery profit ($, reference)", src:"estimate"},
    {key:"tobaccoRevenueEx", label:"Tobacco / cigarette revenue (ex GST, $)", src:"auto"},
    {key:"tobaccoGPMPct", label:"Tobacco margin (%, reference)", src:"auto"},
-   {key:"tobaccoProfit", label:"Tobacco profit ($, reference — check for cost data-entry errors)", src:"estimate"},
+   {key:"tobaccoProfit", label:"Tobacco profit ($ — you calculate this yourself due to cost data-entry errors)", src:"manual"},
    {key:"unsortedRevenueEx", label:"Unsorted dept revenue (ex GST, $)", src:"auto"},
    {key:"unsortedGPMPct", label:"Unsorted margin (%, reference)", src:"auto"},
    {key:"unsortedProfit", label:"Unsorted profit ($, reference)", src:"estimate"},
@@ -408,13 +452,15 @@ const FIELD_DEFS = [
    {key:"laborChargedToCustomer", label:"Labour charged to customers ($, Sales Summary)", src:"auto"},
    {key:"mechanicWagesPaid", label:"Mechanic wages paid ($, from MYOB)", src:"manual"},
    {key:"wagesGP", label:"→ Wages GP = labour charged − wages paid ($)", src:"auto", readonly:true},
-   {key:"partsCharge", label:"Parts & tyres charge-out ($, from SAM)", src:"auto"},
+   {key:"partsCharge", label:"Parts, oil & tyres charge-out ($, SAM total — tyres are split out below)", src:"auto"},
    {key:"partsCost", label:"Parts & tyres cost per SAM ($, reference only — SAM's own margin runs high vs actual)", src:"auto"},
-   {key:"partsMarginPct", label:"Parts margin rate (% — set by you, e.g. 35)", src:"manual"},
-   {key:"partsGP", label:"→ Parts GP = charge × margin rate ($)", src:"estimate"},
-   {key:"workshopProfit", label:"= Workshop profit total ($)", src:"auto", readonly:true},
-   {key:"tyresRevenue", label:"— of which tyres charge-out ($, reference)", src:"auto"},
-   {key:"tyresCost", label:"— of which tyres cost ($, reference)", src:"auto"},
+   {key:"partsMarginPct", label:"Parts margin rate (% — set by you, default 30)", src:"manual"},
+   {key:"partsGP", label:"→ Parts GP = (charge − tyres) × margin rate ($)", src:"estimate"},
+   {key:"workshopProfit", label:"= Workshop profit total ($, labour + parts; tyres shown separately)", src:"auto", readonly:true},
+   {key:"tyresRevenue", label:"Tyres sales ($, SAM)", src:"auto"},
+   {key:"tyresCost", label:"Tyres cost ($, SAM)", src:"auto"},
+   {key:"tyresMarginPct", label:"Tyres margin rate (% — used only if SAM cost is missing, default 35)", src:"manual"},
+   {key:"tyresGP", label:"→ Tyres GP = sales − cost ($)", src:"estimate"},
  ]},
  {group:"Wages — forecourt/office/tyre bay (verify vs MYOB)", fields:[
    {key:"wagesForecourt", label:"Wages — forecourt ($)", src:"auto"},
@@ -428,17 +474,17 @@ const FIELD_DEFS = [
    {key:"protectiveClothing", label:"Protective clothing / uniforms ($)", src:"auto"},
    {key:"hardwareTools", label:"Hardware & tools ($)", src:"auto"},
    {key:"vehicleExpenses", label:"Vehicle expenses ($)", src:"auto"},
-   {key:"repairsMaintenance", label:"Repairs & maintenance ($)", src:"auto"},
+   {key:"repairsMaintenance", label:"Repairs & maintenance ($, incl. Trailer R&M combined)", src:"auto"},
    {key:"consumablesWorkshop", label:"Consumables — workshop ($)", src:"auto"},
    {key:"accountancy", label:"Accountancy fees ($)", src:"auto"},
    {key:"entertainment", label:"Entertainment ($)", src:"auto"},
    {key:"printingStationery", label:"Printing & stationery ($)", src:"auto"},
    {key:"computerExpenses", label:"Computer expenses ($)", src:"auto"},
-   {key:"telephoneTolls", label:"Telephone & tolls ($)", src:"auto"},
+   {key:"telephoneTolls", label:"Telephone & tolls ($, uses $1,000 average if actual < $500)", src:"auto"},
    {key:"advertising", label:"Advertising / donations ($)", src:"auto"},
    {key:"licences", label:"Licences & registration ($)", src:"auto"},
    {key:"bankCharges", label:"Bank charges ($)", src:"auto"},
-   {key:"insurance", label:"Insurance ($)", src:"auto"},
+   {key:"insurance", label:"Insurance ($, uses $1,837 average if actual < $100)", src:"auto"},
    {key:"rates", label:"Rates ($)", src:"auto"},
    {key:"rent", label:"Rent ($)", src:"auto"},
    {key:"security", label:"Security ($)", src:"auto"},
@@ -464,7 +510,10 @@ function blankFields(){
   f.accLevies = 286;
   f.depreciation = 3700;
   f.shopMarginPct = 17;
-  f.partsMarginPct = 35;
+  f.partsMarginPct = 30;
+  f.tyresMarginPct = 35;
+  f._model = 2;      // 2 = tyres split out of Workshop (new department model)
+  f._whatif = {};
   return f;
 }
 
@@ -502,17 +551,28 @@ async function extractPdfLines(file){
   const buf = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({data: buf}).promise;
   let lines = [];
+  const Y_TOLERANCE = 3; // units — merges same-row sub-pixel baseline offsets (e.g. bold vs italic cells)
   for(let p=1;p<=pdf.numPages;p++){
     const page = await pdf.getPage(p);
     const content = await page.getTextContent();
-    const groups = {};
-    content.items.forEach(it=>{
-      const y = Math.round(it.transform[5]/2)*2;
-      (groups[y] = groups[y]||[]).push({x:it.transform[4], s:it.str});
+    const items = content.items
+      .filter(it => it.str && it.str.trim())
+      .map(it => ({x: it.transform[4], y: it.transform[5], s: it.str}));
+    // Sort top-to-bottom, then left-to-right, then cluster sequentially by proximity —
+    // this avoids the failure mode of independent rounding, where two items 0.7 units
+    // apart can still land in different fixed-grid buckets right at a boundary.
+    items.sort((a,b)=> b.y - a.y || a.x - b.x);
+    const rowGroups = [];
+    items.forEach(it=>{
+      const last = rowGroups[rowGroups.length-1];
+      if(last && Math.abs(last.y - it.y) <= Y_TOLERANCE){
+        last.items.push(it);
+      } else {
+        rowGroups.push({y: it.y, items: [it]});
+      }
     });
-    const ys = Object.keys(groups).map(Number).sort((a,b)=>b-a);
-    ys.forEach(y=>{
-      const line = groups[y].sort((a,b)=>a.x-b.x).map(o=>o.s).join(' ').replace(/\s+/g,' ').trim();
+    rowGroups.forEach(g=>{
+      const line = g.items.sort((a,b)=>a.x-b.x).map(o=>o.s).join(' ').replace(/\s+/g,' ').trim();
       if(line) lines.push(line);
     });
   }
@@ -588,7 +648,8 @@ function parseInfinity(lines, fields){
     fields._sources[key] = 'estimate';
   };
   setEstimate('groceryProfit','groceryRevenueEx','groceryGPMPct');
-  setEstimate('tobaccoProfit','tobaccoRevenueEx','tobaccoGPMPct');
+  // tobaccoProfit intentionally NOT auto-estimated — cost data-entry errors make it unreliable;
+  // you calculate and enter it yourself each month.
   setEstimate('unsortedProfit','unsortedRevenueEx','unsortedGPMPct');
   setEstimate('supplementProfit','supplementRevenueEx','supplementGPMPct');
   setEstimate('trailerHireProfit','trailerHireRevenueEx','trailerHireGPMPct');
@@ -604,8 +665,8 @@ function parseInfinity(lines, fields){
 --------------------------------------------------------------- */
 const DETAIL_DEPT_MAP = {
   "GROCERY":            {rev:"groceryRevenueEx",     profit:"groceryProfit"},
-  "TOBACCO / CIGARETTE": {rev:"tobaccoRevenueEx",     profit:"tobaccoProfit"},
-  "TOBACCO/CIGARETTE":  {rev:"tobaccoRevenueEx",     profit:"tobaccoProfit"},
+  "TOBACCO / CIGARETTE": {rev:"tobaccoRevenueEx",     profit:null},
+  "TOBACCO/CIGARETTE":  {rev:"tobaccoRevenueEx",     profit:null},
   "HIRE":               {rev:"trailerHireRevenueEx", profit:"trailerHireProfit"},
   "MTA VOUCHER":        {rev:"mtaVoucherRevenueEx",  profit:null},
   "UNSORTED":           {rev:"unsortedRevenueEx",    profit:"unsortedProfit"},
@@ -802,7 +863,7 @@ function parseCashManagerRaw(lines){
   const LABELS = [
     "WAGES - FORECOURT","WAGES - OFFICE","Wages - Tyre Bay","DIRECT WAGES - WORKSHOP",
     "CREDIT CARD COMMISSION","ELECTRCITY","CLEANING","PROTECTIVE CLOTHING/UNIFORMS",
-    "HARDWARE AND TOOLS","VEHICLE EXPENSES","REPAIRS AND MAINTENANCE","CONSUMABLES - WORKSHOP",
+    "HARDWARE AND TOOLS","VEHICLE EXPENSES","REPAIRS AND MAINTENANCE","Trailer R & M","CONSUMABLES - WORKSHOP",
     "ACCOUNTANCY FEES","ENTERTAINMENT","PRINTING AND STATIONERY","COMPUTER EXPENSES",
     "TELEPHONE AND TOLLS","ADVERTISING/DONATIONS","LICENCES AND REGISTRATION","BANK CHARGES",
     "INSURANCE","RATES","INTEREST - BANK","RENT","Fuel Card Discounts",
@@ -861,6 +922,25 @@ function applyCashManagerColumn(fields, colIndex){
       fields._sources[key] = 'auto';
     }
   });
+
+  // Repairs & Maintenance combines with Trailer R&M into one line, per your request.
+  const trailerRMToks = cmParsedTokens.rows["Trailer R & M"];
+  if(trailerRMToks && trailerRMToks[colIndex] !== undefined){
+    const trailerRM = Math.abs(num(trailerRMToks[colIndex]));
+    fields.repairsMaintenance = Math.round((num(fields.repairsMaintenance) + trailerRM) * 100) / 100;
+    fields._sources.repairsMaintenance = 'auto';
+  }
+
+  // Sanity-average substitutions: some months these come through implausibly low
+  // (invoice timing), so fall back to your known average instead.
+  if(fields._sources.telephoneTolls === 'auto' && num(fields.telephoneTolls) < 500){
+    fields.telephoneTolls = 1000;
+    fields._sources.telephoneTolls = 'estimate';
+  }
+  if(fields._sources.insurance === 'auto' && num(fields.insurance) < 100){
+    fields.insurance = 1837;
+    fields._sources.insurance = 'estimate';
+  }
 }
 
 /* ---------------------------------------------------------------
@@ -874,8 +954,20 @@ function currentFields(){
 function recomputeWorkshopProfit(f){
   f.wagesGP = Math.round((num(f.laborChargedToCustomer) - num(f.mechanicWagesPaid))*100)/100;
   f._sources.wagesGP = 'auto';
+  const newModel = f._model === 2;
+  if(newModel && f._sources.tyresGP !== 'manual'){
+    const tr = num(f.tyresRevenue), tc = num(f.tyresCost);
+    if(tr > 0 && tc > 0){
+      f.tyresGP = Math.round((tr - tc)*100)/100;
+      f._sources.tyresGP = 'auto';
+    }else{
+      f.tyresGP = Math.round(tr * num(f.tyresMarginPct) / 100 * 100)/100;
+      f._sources.tyresGP = 'estimate';
+    }
+  }
   if(f._sources.partsGP !== 'manual'){
-    f.partsGP = Math.round(num(f.partsCharge) * num(f.partsMarginPct) / 100 * 100)/100;
+    const base = newModel ? Math.max(0, num(f.partsCharge) - num(f.tyresRevenue)) : num(f.partsCharge);
+    f.partsGP = Math.round(base * num(f.partsMarginPct) / 100 * 100)/100;
     f._sources.partsGP = 'estimate';
   }
   if(f._sources.workshopProfit !== 'manual'){
@@ -995,7 +1087,8 @@ function computeKPIs(f){
     + num(f.shopSalesProfit)
     + num(f.trailerHireProfit)
     + num(f.rebates)
-    + num(f.workshopProfit);
+    + num(f.workshopProfit)
+    + num(f.tyresGP);
 
   // Note: workshop/mechanic wages are netted inside workshopProfit (wages GP) above,
   // so they are deliberately excluded here to avoid double-counting.
@@ -1083,11 +1176,11 @@ function renderFieldGroups(){
       const key = e.target.dataset.key;
       f[key] = num(e.target.value);
       f._sources[key] = 'manual'; // once user touches it, it's their number
-      const workshopDeps = ['laborChargedToCustomer','mechanicWagesPaid','partsCharge','partsCost','partsMarginPct'];
+      const workshopDeps = ['laborChargedToCustomer','mechanicWagesPaid','partsCharge','partsCost','partsMarginPct','tyresRevenue','tyresCost','tyresMarginPct'];
       if(workshopDeps.includes(key)){
         recomputeWorkshopProfit(f);
         // patch the computed read-only cells in place (no full re-render, keeps focus)
-        ['wagesGP','partsGP'].forEach(k=>{
+        ['wagesGP','partsGP','tyresGP'].forEach(k=>{
           const el = document.querySelector(`#fieldGroups input[data-key="${k}"]`);
           if(el) el.value = num(f[k]);
         });
@@ -1110,6 +1203,8 @@ function renderFieldGroups(){
       }
       renderSummary();
       renderHistory();
+      renderDepartments();
+      updateWhatIf();
     });
   });
 }
@@ -1260,6 +1355,8 @@ function renderAll(){
   renderSummary();
   renderFieldGroups();
   renderHistory();
+  renderDepartments();
+  renderWhatIf();
 }
 
 /* ---------------------------------------------------------------
@@ -1270,7 +1367,7 @@ function priorMonthKey(ym){
   return keys.length ? keys[keys.length-1] : null;
 }
 
-const MANUAL_CARRY_KEYS = ['depreciation','accLevies','damagesWastage','mechanicWagesPaid','fuelGP','shopMarginPct','partsMarginPct','travellingConference','otherAdminMisc'];
+const MANUAL_CARRY_KEYS = ['tyresMarginPct','depreciation','accLevies','damagesWastage','mechanicWagesPaid','fuelGP','tobaccoProfit','shopMarginPct','partsMarginPct','travellingConference','otherAdminMisc'];
 
 function loadOrCreateMonth(ym){
   if(!state.months[ym]){
@@ -1279,9 +1376,15 @@ function loadOrCreateMonth(ym){
     if(prevKey){
       const prev = state.months[prevKey];
       MANUAL_CARRY_KEYS.forEach(k=>{
+        if(prev[k] === undefined) return;
         fresh[k] = prev[k];
         fresh._sources[k] = 'carry';
       });
+      // Older months used a 35% parts default; the new department model defaults to 30%.
+      if(prev._model !== 2 && num(prev.partsMarginPct) === 35){
+        fresh.partsMarginPct = 30;
+        fresh._sources.partsMarginPct = 'carry';
+      }
     }
     state.months[ym] = fresh;
   }
@@ -1431,9 +1534,234 @@ async function init(){
     if(state.currentMonth) saveMonth(state.currentMonth, {silent:true});
   }, 20000);
 }
-</script>
+/* ---------------------------------------------------------------
+   DEPARTMENTS
+--------------------------------------------------------------- */
+const DEPT_COLORS = {fuel:'#b5720c', lpg:'#1c7d70', shop:'#4f6db5', trailer:'#8a5aa8', tyres:'#c0553a', workshop:'#3f7f3a'};
 
-</div><!-- /#appWrap -->
+function deptBreakdown(f){
+  const m2 = f._model === 2;
+  const partsOnly = m2 ? Math.max(0, num(f.partsCharge) - num(f.tyresRevenue)) : num(f.partsCharge);
+  return [
+    {key:'fuel',     name:'Fuel',         rev:num(f.fuelRevenueEx),        gp:num(f.fuelGP)},
+    {key:'lpg',      name:'LPG',          rev:num(f.lpgRevenueEx),         gp:num(f.lpgProfit)},
+    {key:'shop',     name:'Shop',         rev:num(f.shopSalesRevenue),     gp:num(f.shopSalesProfit)},
+    {key:'trailer',  name:'Trailer hire', rev:num(f.trailerHireRevenueEx), gp:num(f.trailerHireProfit)},
+    {key:'tyres',    name:'Tyres',        rev:m2?num(f.tyresRevenue):0,    gp:m2?num(f.tyresGP):0},
+    {key:'workshop', name:m2?'Workshop':'Workshop (incl. tyres)', rev:num(f.laborChargedToCustomer)+partsOnly, gp:num(f.workshopProfit)},
+  ];
+}
+
+function pct1(v){ return (Math.round(v*10)/10).toFixed(1)+'%'; }
+
+function upgradeMonthToNewModel(){
+  const f = currentFields(); if(!f) return;
+  f._model = 2;
+  if(f.tyresMarginPct === undefined) f.tyresMarginPct = 35;
+  if(!f._whatif) f._whatif = {};
+  if(num(f.partsMarginPct) === 35 && f._sources.partsMarginPct !== 'manual') f.partsMarginPct = 30;
+  recomputeWorkshopProfit(f);
+  renderAll();
+  toast('Switched to the new department model — save the month to keep it');
+}
+
+let chartDept;
+function renderDepartments(){
+  const f = currentFields(); if(!f) return;
+  const ym = state.currentMonth;
+  document.getElementById('deptMonthLabel').textContent = monthLabel(ym);
+  const m2 = f._model === 2;
+  document.getElementById('legacyNote').innerHTML = m2 ? '' :
+    '<div class="legacy-note"><strong>This month was saved with the older workshop model</strong>, where tyres were counted inside Workshop. Its totals are unchanged. To show Tyres on their own line and use the 30% parts default, switch it over: <button id="upgradeBtn" class="primary" style="margin-left:8px;">Switch this month to the new model</button></div>';
+  const up = document.getElementById('upgradeBtn');
+  if(up) up.addEventListener('click', upgradeMonthToNewModel);
+
+  const rows = deptBreakdown(f);
+  const k = computeKPIs(f);
+  const rebates = num(f.rebates);
+  const totalGP = k.totalGP;
+  let html = '<thead><tr><th>Department</th><th>Sales (ex GST)</th><th>Gross profit</th><th>GP %</th><th>Share of GP</th></tr></thead><tbody>';
+  rows.forEach(d=>{
+    const gpp = d.rev ? d.gp/d.rev*100 : 0;
+    const share = totalGP ? d.gp/totalGP*100 : 0;
+    html += `<tr><td>${d.name}</td><td>${fmt(d.rev)}</td><td>${fmt(d.gp)}</td><td>${d.rev?pct1(gpp):'—'}</td><td>${pct1(share)}<span class="gpbar" style="width:${Math.max(0,Math.min(100,share))*0.9}px;background:${DEPT_COLORS[d.key]}"></span></td></tr>`;
+  });
+  if(rebates) html += `<tr><td>Rebates &amp; other</td><td>—</td><td>${fmt(rebates)}</td><td>—</td><td>${pct1(totalGP?rebates/totalGP*100:0)}</td></tr>`;
+  const totRev = rows.reduce((a,d)=>a+d.rev,0);
+  html += `<tr class="total"><td>Total gross profit</td><td>${fmt(totRev)}</td><td>${fmt(totalGP)}</td><td>${totRev?pct1(totalGP/totRev*100):'—'}</td><td></td></tr></tbody>`;
+  document.getElementById('deptTable').innerHTML = html;
+
+  // trend across saved months
+  const months = Object.keys(state.months).sort().filter(m=>{const kk=computeKPIs(state.months[m]);return m===ym || kk.totalGP!==0 || kk.totalRevenue!==0;});
+  const keys = ['fuel','lpg','shop','trailer','tyres','workshop'];
+  const names = {fuel:'Fuel',lpg:'LPG',shop:'Shop',trailer:'Trailer hire',tyres:'Tyres',workshop:'Workshop'};
+  const series = {}; keys.forEach(x=>series[x]=[]);
+  months.forEach(m=>{
+    const b = deptBreakdown(state.months[m]);
+    keys.forEach(x=>series[x].push(Math.round(b.find(d=>d.key===x).gp)));
+  });
+  let t = '<table class="comparetable"><thead><tr><th>Gross profit $</th>' + months.map(m=>`<th>${monthLabel(m)}</th>`).join('') + '</tr></thead><tbody>';
+  keys.forEach(x=>{ t += `<tr><td>${names[x]}</td>` + series[x].map(v=>`<td>${fmt(v)}</td>`).join('') + '</tr>'; });
+  t += '<tr><td>Total</td>' + months.map(m=>`<td>${fmt(computeKPIs(state.months[m]).totalGP)}</td>`).join('') + '</tr></tbody></table>';
+  document.getElementById('deptTrendTableWrap').innerHTML = months.length ? t : '<p class="note">Save a month to start the trend.</p>';
+
+  try{
+    if(typeof Chart === 'undefined') throw new Error('no chart lib');
+    if(chartDept) chartDept.destroy();
+    const tick = '#726f68', grid = '#e5e1d6';
+    chartDept = new Chart(document.getElementById('chartDept'), {
+      type:'line',
+      data:{labels:months.map(monthLabel), datasets: keys.map(x=>({label:names[x], data:series[x], borderColor:DEPT_COLORS[x], backgroundColor:DEPT_COLORS[x]+'22', tension:0, pointRadius:3}))},
+      options:{responsive:true, plugins:{legend:{labels:{color:tick,font:{family:'IBM Plex Mono',size:11}}}},
+        scales:{x:{ticks:{color:tick,font:{family:'IBM Plex Mono',size:10}},grid:{color:grid}}, y:{ticks:{color:tick,font:{family:'IBM Plex Mono',size:10}},grid:{color:grid}}}}
+    });
+  }catch(e){ console.log('Department chart unavailable:', e.message); }
+}
+
+/* ---------------------------------------------------------------
+   WHAT-IF & PRICING
+--------------------------------------------------------------- */
+const WI_DEFS = [
+  {key:'fuel',     mode:'cpl',    label:'Fuel',         min:0,  max:60, step:0.5},
+  {key:'lpg',      mode:'margin', label:'LPG',          min:10, max:80, step:0.5},
+  {key:'shop',     mode:'margin', label:'Shop',         min:5,  max:40, step:0.5},
+  {key:'tyres',    mode:'margin', label:'Tyres',        min:10, max:60, step:0.5},
+  {key:'workshop', mode:'margin', label:'Workshop',     min:5,  max:60, step:0.5},
+  {key:'trailer',  mode:'uplift', label:'Trailer hire', min:0,  max:40, step:0.5},
+];
+
+function renderWhatIf(){
+  const f = currentFields(); if(!f) return;
+  document.getElementById('wiMonthLabel').textContent = monthLabel(state.currentMonth);
+  if(!f._whatif) f._whatif = {};
+  const grid = document.getElementById('wiGrid');
+  grid.innerHTML = WI_DEFS.map(d=>`
+    <div class="wi-card" id="wi-${d.key}">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><h3>${d.label}</h3><button class="reset" data-reset="${d.key}">Reset</button></div>
+      <div class="base" id="wi-base-${d.key}"></div>
+      <input type="range" id="wi-slider-${d.key}" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.min}">
+      <div class="target"><span id="wi-tlabel-${d.key}"></span><b id="wi-tval-${d.key}"></b></div>
+      <div class="res" id="wi-res-${d.key}"></div>
+    </div>`).join('');
+  WI_DEFS.forEach(d=>{
+    document.getElementById('wi-slider-'+d.key).addEventListener('input', e=>{
+      const cur = currentFields();
+      cur._whatif[d.key] = parseFloat(e.target.value);
+      updateWhatIf();
+    });
+  });
+  grid.querySelectorAll('button[data-reset]').forEach(b=>b.addEventListener('click', ()=>{
+    delete currentFields()._whatif[b.dataset.reset]; updateWhatIf();
+  }));
+  updateWhatIf();
+}
+
+function wiCompute(f, d, row){
+  // returns {base, target, extra, lines[], disabled}
+  const wi = f._whatif || {};
+  const set = wi[d.key];
+  const out = {disabled:false, lines:[], extra:0};
+  if(d.mode === 'cpl'){
+    const litres = num(f.litresUnleaded)+num(f.litresPremium)+num(f.litresDiesel);
+    if(!litres){ out.disabled = true; return out; }
+    out.base = num(f.fuelGP)/litres*100;
+    out.target = set === undefined ? out.base : set;
+    const diff = out.target - out.base;
+    out.extra = diff/100*litres;
+    out.baseTxt = `Now ${out.base.toFixed(1)} c/L on ${Math.round(litres).toLocaleString('en-NZ')} L`;
+    out.tLabel = 'Target margin per litre';
+    out.tVal = out.target.toFixed(1)+' c/L';
+    out.lines.push(['Pump price rise needed', (diff>=0?'+':'')+diff.toFixed(1)+' c/L']);
+    out.lines.push(['On a 50 L fill-up', (diff>=0?'+':'-')+'$'+Math.abs(diff/100*50).toFixed(2)]);
+  }else if(d.mode === 'uplift'){
+    if(!row.rev){ out.disabled = true; return out; }
+    out.base = 0;
+    out.target = set === undefined ? 0 : set;
+    out.extra = row.rev*out.target/100;
+    out.baseTxt = `Now ${fmt(row.rev)} hire income (100% margin)`;
+    out.tLabel = 'Hire price increase';
+    out.tVal = '+'+out.target.toFixed(1)+'%';
+    out.lines.push(['Hire price rise needed', '+'+out.target.toFixed(1)+'%']);
+    out.lines.push(['On a $10 hire', '+$'+(10*out.target/100).toFixed(2)]);
+  }else{
+    if(!row.rev || (d.key==='tyres' && f._model!==2)){ out.disabled = true; out.note = d.key==='tyres' ? 'Switch this month to the new model (Gross profit tab) to see Tyres on their own.' : 'No sales this month.'; return out; }
+    out.base = row.gp/row.rev*100;
+    out.target = set === undefined ? out.base : set;
+    const m = out.base/100, t = Math.min(0.95, out.target/100);
+    const pct = (1-m)/(1-t) - 1;
+    out.extra = row.rev*pct;
+    out.baseTxt = `Now ${out.base.toFixed(1)}% margin on ${fmt(row.rev)} sales (GP ${fmt(row.gp)})`;
+    out.tLabel = 'Target margin';
+    out.tVal = out.target.toFixed(1)+'%';
+    out.lines.push(['Average price rise needed', (pct>=0?'+':'')+(pct*100).toFixed(1)+'%']);
+    if(d.key === 'shop'){
+      [2,5,10].forEach(p=>{
+        const c = pct*p*100;
+        out.lines.push([`On a $${p} item`, (c>=0?'+':'-')+Math.abs(c).toFixed(0)+' cents']);
+      });
+    }
+  }
+  return out;
+}
+
+function updateWhatIf(){
+  const f = currentFields(); if(!f || !document.getElementById('wiGrid')) return;
+  if(!f._whatif) f._whatif = {};
+  const rows = deptBreakdown(f);
+  let totalExtra = 0;
+  WI_DEFS.forEach(d=>{
+    const row = rows.find(r=>r.key===d.key);
+    const r = wiCompute(f, d, row);
+    const card = document.getElementById('wi-'+d.key);
+    const slider = document.getElementById('wi-slider-'+d.key);
+    card.classList.toggle('disabled', r.disabled);
+    slider.disabled = r.disabled;
+    if(r.disabled){
+      document.getElementById('wi-base-'+d.key).textContent = r.note || 'Not enough data this month';
+      document.getElementById('wi-tlabel-'+d.key).textContent = '';
+      document.getElementById('wi-tval-'+d.key).textContent = '';
+      document.getElementById('wi-res-'+d.key).innerHTML = '';
+      return;
+    }
+    totalExtra += r.extra;
+    document.getElementById('wi-base-'+d.key).textContent = r.baseTxt;
+    document.getElementById('wi-tlabel-'+d.key).textContent = r.tLabel;
+    document.getElementById('wi-tval-'+d.key).textContent = r.tVal;
+    const sv = f._whatif[d.key] === undefined ? r.base : f._whatif[d.key];
+    slider.value = Math.round(sv*2)/2;
+    const cls = r.extra>0.5?'pos':(r.extra<-0.5?'neg':'');
+    let h = `<div><span class="k">Extra gross profit / month: </span><span class="v ${cls}">${r.extra>=0?'+':'-'}${fmt(Math.abs(r.extra))}</span></div>`;
+    h += `<div><span class="k">Per year: </span><span class="v ${cls}">${r.extra>=0?'+':'-'}${fmt(Math.abs(r.extra*12))}</span></div>`;
+    r.lines.forEach(l=>{ h += `<div><span class="k">${l[0]}: </span><span class="v">${l[1]}</span></div>`; });
+    document.getElementById('wi-res-'+d.key).innerHTML = h;
+  });
+  const k = computeKPIs(f);
+  const cards = [
+    {lbl:'Extra gross profit / month', val:(totalExtra>=0?'+':'-')+fmt(Math.abs(totalExtra)), cls:totalExtra>=0?'pos':'neg', hero:true},
+    {lbl:'Extra gross profit / year', val:(totalExtra>=0?'+':'-')+fmt(Math.abs(totalExtra*12)), cls:totalExtra>=0?'pos':'neg'},
+    {lbl:'Net profit now → with changes', val:fmt(k.netProfit)+' → '+fmt(k.netProfit+totalExtra)},
+    {lbl:'EBITDA (annualised) now → with changes', val:fmt(k.ebitda)+' → '+fmt(k.ebitda+totalExtra*12)},
+  ];
+  document.getElementById('wiSummary').innerHTML = cards.map(c=>`<div class="card ${c.hero?'hero':''}"><div class="lbl">${c.lbl}</div><div class="val ${c.cls||''}" style="${c.val.length>18?'font-size:17px;':''}">${c.val}</div></div>`).join('');
+}
+
+document.getElementById('wiResetAll').addEventListener('click', ()=>{
+  const f = currentFields(); if(!f) return;
+  f._whatif = {}; updateWhatIf();
+});
+
+/* ---------------------------------------------------------------
+   TABS
+--------------------------------------------------------------- */
+document.querySelectorAll('#tabBar button.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#tabBar button.tab').forEach(b=>b.classList.toggle('active', b===btn));
+    document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active', p.id === 'pane-'+btn.dataset.tab));
+    try{ if(chartDept) chartDept.resize(); if(chartRev) chartRev.resize(); if(chartProfit) chartProfit.resize(); }catch(e){}
+    window.scrollTo({top:0});
+  });
+});
+</script>
 <script>
   const gateEmail = document.getElementById('gateEmail');
   const gatePassword = document.getElementById('gatePassword');
@@ -1442,14 +1770,16 @@ async function init(){
   const logoutCorner = document.getElementById('logoutCorner');
   const appWrap = document.getElementById('appWrap');
 
-  document.getElementById('gateBtn').addEventListener('click', async () => {
+  async function doSignIn(){
     gateMsg.textContent = '';
     try {
       await auth.signInWithEmailAndPassword(gateEmail.value.trim(), gatePassword.value);
     } catch (e) {
       gateMsg.textContent = 'Incorrect email or password.';
     }
-  });
+  }
+  document.getElementById('gateBtn').addEventListener('click', doSignIn);
+  gatePassword.addEventListener('keydown', e=>{ if(e.key==='Enter') doSignIn(); });
   logoutCorner.addEventListener('click', () => auth.signOut());
 
   let appHasStarted = false;
